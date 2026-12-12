@@ -25,7 +25,7 @@ public class MainActivity extends Activity {
         // Позиционира прозореца горе в центъра и не блокира докосванията отдолу към Waze
         WindowManager.LayoutParams params = getWindow().getAttributes();
         params.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        params.y = 60;
+        params.y = 5;
         params.flags |= WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                 | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL;
         getWindow().setAttributes(params);
@@ -37,7 +37,7 @@ public class MainActivity extends Activity {
         layout.setPadding(48, 24, 48, 24);
 
         TextView label = new TextView(this);
-        label.setText("Hello Volvo: 60s");
+        label.setText("Hello Volvo: 5s");
         label.setTextColor(Color.WHITE);
         label.setTextSize(22f);
         label.setGravity(Gravity.CENTER);
@@ -49,7 +49,7 @@ public class MainActivity extends Activity {
         sendMacroDroidSignal(ACTION_START);
 
         // 2. Обратно броене 60 секунди и самоизключване
-        timer = new CountDownTimer(60_000, 1_000) {
+        timer = new CountDownTimer(5_000, 1_000) {
             @Override
             public void onTick(long millisUntilFinished) {
                 long sec = (millisUntilFinished / 1000) + 1;
