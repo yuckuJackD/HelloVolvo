@@ -1,6 +1,7 @@
 package com.volvo.hellotrigger;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
@@ -12,42 +13,57 @@ public class MainActivity extends Activity {
     private static final String MACRODROID_PKG = "com.arlosoft.macrodroid";
 
     private Handler handler;
+    private boolean isScheduled = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        handler = new Handler(Looper.getMainLooper());
+        // Преместваме прозореца на заден план веднага, за да не блокира докосванията по екрана
+        moveTaskToBack(true);
 
-        // 1. Изстрел 1: Веднага при стартиране (0.0 сек.)
-        sendMacroDroidSignal();
+        if (!isScheduled) {
+            isScheduled = true;
+            final Context appContext = getApplicationContext();
+            handler = new Handler(Looper.getMainLooper());
 
-        // 2. Изстрел 2: След 2.5 секунди
-        handler.postDelayed(this::sendMacroDroidSignal, 2500);
+            // 1. Изстрел 1: Веднага при стартиране (0.0 сек.)
+            sendMacroDroidSignal(appContext);
 
-        // 3. Изстрел 3: След 5.0 секунди + самоизключване на приложението
-        handler.postDelayed(() -> {
-            sendMacroDroidSignal();
-            killSelf();
-        }, 5000);
+            // 2. Изстрел 2: След 2.5 секунди
+            handler.postDelayed(() -> sendMacroDroidSignal(appContext), 2500L);
+
+            // 3. Изстрел 3: След 5.0 секунди и чисто затваряне
+            handler.postDelayed(() -> {
+                sendMacroDroidSignal(appContext);
+                closeCleanly();
+            }, 5000L);
+        }
     }
 
-    private void sendMacroDroidSignal() {
-        Intent explicitIntent = new Intent(ACTION_START);
-        explicitIntent.setPackage(MACRODROID_PKG);
-        explicitIntent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
-        sendBroadcast(explicitIntent);
+    private void sendMacroDroidSignal(Context context) {
+        try {
+            Intent explicitIntent = new Intent(ACTION_START);
+            explicitIntent.setPackage(MACRODROID_PKG);
+            explicitIntent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
+            context.sendBroadcast(explicitIntent);
 
-        Intent implicitIntent = new Intent(ACTION_START);
-        implicitIntent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
-        sendBroadcast(implicitIntent);
+            Intent implicitIntent = new Intent(ACTION_START);
+            implicitIntent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
+            context.sendBroadcast(implicitIntent);
+        } catch (Throwable ignored) {
+            // Защита при ранна фаза на събуждане на системата
+        }
     }
 
-    private void killSelf() {
-        finishAndRemoveTask();
-        overridePendingTransition(0, 0);
-        android.os.Process.killProcess(android.os.Process.myPid());
-        System.exit(0);
+    private void closeCleanly() {
+        try {
+            if (!isFinishing() && !isDestroyed()) {
+                finishAndRemoveTask();
+                overridePendingTransition(0, 0);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     @Override
